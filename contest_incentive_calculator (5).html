@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Contest Incentive Calculator · MTF Jul–Aug 2026</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0c0c0f;
+      --surface: rgba(255,255,255,0.035);
+      --border:  rgba(0,255,255,0.18);
+      --cyan:    #00ffff;
+      --green:   #39ff14;
+      --orange:  #ff9500;
+      --red:     #ff4455;
+      --text:    #d8d8e0;
+      --muted:   #6a6a80;
+      --white:   #ffffff;
+    }
+
+    html, body { overflow-x: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 15% 10%, rgba(0,255,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 85% 90%, rgba(128,0,255,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 80% 10%, rgba(57,255,20,0.04) 0%, transparent 50%);
+    }
+
+    /* ── HEADER ─────────────────────────────────── */
+    .site-header {
+      text-align: center;
+      padding: 36px 20px 24px;
+    }
+    .site-header::after {
+      content: '';
+      display: block;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,255,255,0.35), transparent);
+      margin-top: 24px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border: 1px solid rgba(0,255,255,0.3);
+      border-radius: 20px;
+      padding: 4px 14px;
+      margin-bottom: 14px;
+      background: rgba(0,255,255,0.05);
+    }
+    .site-header h1 {
+      font-size: clamp(1.4rem, 5vw, 2.4rem);
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: 1px;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .site-header h1 span {
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(0,255,255,0.65), 0 0 50px rgba(0,255,255,0.25);
+    }
+    .site-header .sub { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── MAIN GRID ───────────────────────────────── */
+    .main-grid {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    /* ── PAYOUT ROW (top, full-width) ────────────── */
+    .payout-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .payout-card {
+      border-radius: 14px;
+      padding: 26px 24px;
+      text-align: center;
+    }
+    .payout-card.advisor {
+      background: rgba(57,255,20,0.07);
+      border: 1px solid rgba(57,255,20,0.35);
+      box-shadow: 0 0 30px rgba(57,255,20,0.08), inset 0 1px 0 rgba(57,255,20,0.12);
+    }
+    .payout-card.tl {
+      background: rgba(255,149,0,0.07);
+      border: 1px solid rgba(255,149,0,0.35);
+      box-shadow: 0 0 30px rgba(255,149,0,0.08), inset 0 1px 0 rgba(255,149,0,0.12);
+    }
+    .payout-eyebrow {
+      font-size: 0.68rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .payout-card.advisor .payout-eyebrow { color: var(--green); }
+    .payout-card.tl     .payout-eyebrow { color: var(--orange); }
+    .payout-amount {
+      font-size: clamp(1.7rem, 4vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+    .payout-card.advisor .payout-amount {
+      color: var(--green);
+      text-shadow: 0 0 24px rgba(57,255,20,0.7), 0 0 50px rgba(57,255,20,0.3);
+    }
+    .payout-card.tl .payout-amount {
+      color: var(--orange);
+      text-shadow: 0 0 24px rgba(255,149,0,0.7), 0 0 50px rgba(255,149,0,0.3);
+    }
+    .payout-desc { font-size: 0.73rem; color: var(--muted); }
+
+    /* ── LEFT COLUMN ─────────────────────────────── */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── CARD ────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 0 30px rgba(0,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .card-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0,255,255,0.12);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-label svg { opacity: 0.85; flex-shrink: 0; }
+
+    /* ── INPUTS ──────────────────────────────────── */
+    .input-group { margin-bottom: 22px; }
+    .input-group:last-child { margin-bottom: 0; }
+    .input-group label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-prefix, .input-suffix {
+      position: absolute;
+      color: var(--cyan);
+      font-size: 0.95rem;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .input-prefix { left: 13px; }
+    .input-suffix { right: 13px; }
+    input[type="number"] {
+      width: 100%;
+      background: rgba(0,255,255,0.06);
+      border: 1px solid rgba(0,255,255,0.25);
+      border-radius: 9px;
+      color: var(--white);
+      font-size: 1.1rem;
+      font-weight: 500;
+      padding: 12px 13px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"].has-prefix { padding-left: 28px; }
+    input[type="number"].has-suffix { padding-right: 32px; }
+    input[type="number"]:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0,255,255,0.15), 0 0 18px rgba(0,255,255,0.2);
+    }
+    .input-hint { font-size: 0.7rem; color: var(--muted); margin-top: 5px; min-height: 14px; }
+    .input-hint.converted { color: rgba(0,255,255,0.6); }
+
+    /* ── BELOW-MIN BANNER ────────────────────────── */
+    .below-min-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(255,68,85,0.08);
+      border: 1px solid rgba(255,68,85,0.3);
+      border-radius: 8px;
+      font-size: 0.76rem;
+      color: #ff8090;
+      line-height: 1.45;
+      margin-top: 14px;
+    }
+    .below-min-banner.visible { display: flex; }
+
+    /* ── NOTE BOX (standalone in left-col) ───────── */
+    .note-box {
+      background: rgba(255,149,0,0.07);
+      border: 1px solid rgba(255,149,0,0.28);
+      border-left: 3px solid var(--orange);
+      border-radius: 0 10px 10px 0;
+      padding: 14px 16px;
+      font-size: 0.79rem;
+      color: #c07820;
+      line-height: 1.65;
+    }
+    .note-box strong { color: var(--orange); }
+
+    /* ── CALC ROWS ───────────────────────────────── */
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .calc-row:last-child { border-bottom: none; }
+    .calc-row-left { flex: 1; min-width: 0; }
+    .calc-row-label { font-size: 0.81rem; color: var(--text); line-height: 1.35; }
+    .calc-row-sub   { font-size: 0.67rem; color: var(--muted); margin-top: 2px; font-style: italic; }
+    .calc-row-value {
+      font-size: 0.95rem; font-weight: 600;
+      color: var(--white); text-align: right; white-space: nowrap;
+    }
+    .calc-row-value.v-cyan     { color: var(--cyan);  text-shadow: 0 0 10px rgba(0,255,255,0.45); }
+    .calc-row-value.v-constant { color: #a0a0b8; font-weight: 400; font-size: 0.85rem; }
+    .calc-row-value.v-warn     { color: var(--red);   text-shadow: 0 0 8px rgba(255,68,85,0.5); }
+
+    /* ── BOTTOM SLABS SECTION (full-width) ───────── */
+    .slabs-section {
+      grid-column: 1 / -1;
+    }
+    .slabs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .slab-tile {
+      padding: 18px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(0,255,255,0.12);
+      background: rgba(255,255,255,0.02);
+      text-align: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .slab-tile.slab-active {
+      border-color: rgba(0,255,255,0.4);
+      background: rgba(0,255,255,0.06);
+    }
+    .slab-range {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .slab-pct {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #4a4a65;
+      letter-spacing: -0.5px;
+    }
+    .slab-tile.slab-active .slab-range { color: rgba(0,255,255,0.75); }
+    .slab-tile.slab-active .slab-pct   {
+      color: var(--green);
+      text-shadow: 0 0 12px rgba(57,255,20,0.55);
+    }
+
+    .min-qual-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(0,255,255,0.05);
+      border: 1px solid rgba(0,255,255,0.2);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: rgba(0,255,255,0.75);
+      line-height: 1.45;
+    }
+    .min-qual-box strong { color: var(--cyan); }
+
+    /* ── FOOTER ──────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 16px 20px 28px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+
+    /* ── TABLET ──────────────────────────────────── */
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; padding: 20px 16px 40px; gap: 16px; }
+    }
+
+    /* ── MOBILE ──────────────────────────────────── */
+    @media (max-width: 600px) {
+      .site-header { padding: 24px 16px 18px; }
+      .site-header .sub { font-size: 0.75rem; }
+      .badge { font-size: 0.62rem; letter-spacing: 2px; padding: 3px 11px; }
+      .main-grid { padding: 14px 12px 36px; gap: 12px; }
+
+      .payout-row { grid-template-columns: 1fr; gap: 12px; }
+      .payout-card { padding: 20px 18px; }
+      .payout-amount { font-size: 2rem; }
+      .payout-eyebrow { font-size: 0.62rem; letter-spacing: 2px; }
+
+      .card { padding: 18px 16px; }
+      .card-label { font-size: 0.62rem; letter-spacing: 2px; margin-bottom: 14px; }
+
+      input[type="number"] { font-size: 1rem; padding: 11px 13px; }
+      .input-group { margin-bottom: 18px; }
+
+      .calc-row { padding: 11px 0; }
+      .calc-row-label { font-size: 0.76rem; }
+      .calc-row-sub   { font-size: 0.64rem; }
+      .calc-row-value { font-size: 0.88rem; }
+
+      /* 2-col slab grid on mobile */
+      .slabs-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .slab-pct   { font-size: 1.3rem; }
+      .slab-range { font-size: 0.72rem; }
+      .note-box   { font-size: 0.74rem; }
+    }
+
+    @media (max-width: 380px) {
+      .main-grid { padding: 12px 10px 32px; }
+      .card { padding: 16px 14px; }
+      .payout-amount { font-size: 1.75rem; }
+      .calc-row-label { font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="badge">MTF Growth Contest · Jul – Aug 2026</div>
+  <h1>Contest <span>Incentive</span> Calculator</h1>
+  <p class="sub">Enter advisor details below to compute contest payout instantly</p>
+</header>
+
+<div class="main-grid">
+
+  <!-- ① PAYOUT CARDS — top, full width -->
+  <div class="payout-row">
+    <div class="payout-card advisor">
+      <div class="payout-eyebrow">🎯 Your Contest Payout</div>
+      <div class="payout-amount" id="p-advisor">₹ —</div>
+      <div class="payout-desc">20% of Net Income on Incremental Book</div>
+    </div>
+    <div class="payout-card tl">
+      <div class="payout-eyebrow">👔 TL Payout</div>
+      <div class="payout-amount" id="p-tl">₹ —</div>
+      <div class="payout-desc">20% of Advisor Contest Payout</div>
+    </div>
+  </div>
+
+  <!-- ② LEFT COLUMN: Inputs + Note -->
+  <div class="left-col">
+
+    <div class="card">
+      <div class="card-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Advisor Inputs
+      </div>
+
+      <div class="input-group">
+        <label for="baseBook">Base Book at end of June</label>
+        <div class="input-wrap">
+          <span class="input-prefix">₹</span>
+          <input type="number" id="baseBook" class="has-prefix"
+                 value="5000000" step="100000" min="0"
+                 oninput="calculate()" autocomplete="off" />
+        </div>
+        <div class="input-hint converted" id="baseBookDisplay">= ₹ 50,00,000</div>
+      </div>
+
+      <div class="input-group">
+        <label for="intRate">Average Interest Rate</label>
+        <div class="input-wrap">
+          <input type="number" id="intRate" class="has-suffix"
+                 value="15" step="0.5" min="0" max="50"
+                 oninput="calculate()" autocomplete="off" />
+          <span class="input-suffix">%</span>
+        </div>
+        <div class="input-hint">Rate may vary per client · Cost of Capital = 10%</div>
+      </div>
+
+      <div class="below-min-banner" id="belowMinBanner">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Base Book below Rs. 0.25 Cr — falls under <strong>flat ₹ 50L MTF target</strong>. Enter ₹ 50,00,000 to calculate.</span>
+      </div>
+    </div>
+
+    <!-- Note sits directly below the inputs card -->
+    <div class="note-box">
+      <strong>** Note:</strong> Any advisor below Rs. 0.25 Cr (₹ 25 Lakhs) falls under a <strong>flat target of ₹ 50 Lakhs average MTF Book</strong>
+    </div>
+
+  </div><!-- /left-col -->
+
+  <!-- ③ RIGHT: Calculation Breakdown -->
+  <div class="card" style="align-self: start;">
+    <div class="card-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+      Calculation Breakdown
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Growth Target %</div>
+        <div class="calc-row-sub">LOOKUP(Base Book, slab criteria)</div>
+      </div>
+      <div class="calc-row-value v-cyan" id="r-targetPct">—</div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Targeted Additional Avg Gross Book</div>
+        <div class="calc-row-sub" id="r-targetedSub">Base Book × Target %</div>
+      </div>
+      <div class="calc-row-value" id="r-targetedBook">—</div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Avg Net Book Contribution (Gross→Net Ratio)</div>
+        <div class="calc-row-sub">Constant · may vary per client</div>
+      </div>
+      <div class="calc-row-value v-constant">85%</div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Incremental Avg Net Book Built</div>
+        <div class="calc-row-sub">Targeted Gross Book × 85%</div>
+      </div>
+      <div class="calc-row-value" id="r-netBook">—</div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Net Interest Rate</div>
+        <div class="calc-row-sub">Interest Rate − 10% (Cost of Capital)</div>
+      </div>
+      <div class="calc-row-value v-cyan" id="r-netRate">—</div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-row-left">
+        <div class="calc-row-label">Net Income on Incremental Book</div>
+        <div class="calc-row-sub">Net Book × Net Rate ÷ 6 (@ p.a. for 2 months)</div>
+      </div>
+      <div class="calc-row-value" id="r-netIncome">—</div>
+    </div>
+  </div>
+
+  <!-- ④ BOTTOM: Growth Target Slabs — horizontal, full width -->
+  <div class="slabs-section">
+    <div class="card">
+      <div class="card-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        Growth Target Slabs &nbsp;·&nbsp; DAD &nbsp;·&nbsp; Existing Gross Book as on 30 Jun'26
+      </div>
+
+      <div class="slabs-grid">
+        <div class="slab-tile" id="slab-0">
+          <div class="slab-range">Rs. 0.25 Cr – Rs. 1 Cr</div>
+          <div class="slab-pct">100%</div>
+        </div>
+        <div class="slab-tile" id="slab-1">
+          <div class="slab-range">Rs. 1 Cr – Rs. 3 Cr</div>
+          <div class="slab-pct">70%</div>
+        </div>
+        <div class="slab-tile" id="slab-2">
+          <div class="slab-range">Rs. 3 Cr – Rs. 5 Cr</div>
+          <div class="slab-pct">50%</div>
+        </div>
+        <div class="slab-tile" id="slab-3">
+          <div class="slab-range">Rs. 5 Cr +</div>
+          <div class="slab-pct">30%</div>
+        </div>
+      </div>
+
+      <div class="min-qual-box">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span><strong>Minimum Qualification Criteria:</strong> Rs. 0.25 Cr Gross Book</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Motilal Oswal · DAD Team · Contest Incentive Calculator · July–August 2026</footer>
+
+<script>
+  function fmtINR(n) {
+    if (isNaN(n) || n === null) return '—';
+    const sign = n < 0 ? '-' : '';
+    const abs  = Math.round(Math.abs(n)).toString();
+    let out = abs.length <= 3 ? abs : '';
+    if (!out) {
+      out = abs.slice(-3);
+      let rem = abs.slice(0, -3);
+      while (rem.length > 2) { out = rem.slice(-2) + ',' + out; rem = rem.slice(0, -2); }
+      out = rem + ',' + out;
+    }
+    return '₹\u00a0' + sign + out;
+  }
+
+  function fmtPct(v) { return (v * 100).toFixed(0) + '%'; }
+
+  const SLABS = [
+    { min: 2500000,  pct: 1.00, id: 'slab-0' },
+    { min: 10000000, pct: 0.70, id: 'slab-1' },
+    { min: 30000000, pct: 0.50, id: 'slab-2' },
+    { min: 50000000, pct: 0.30, id: 'slab-3' },
+  ];
+
+  function getSlab(book) {
+    if (book < 2500000) return null;
+    let match = SLABS[0];
+    for (const s of SLABS) { if (book >= s.min) match = s; }
+    return match;
+  }
+
+  function calculate() {
+    const baseBook = parseFloat(document.getElementById('baseBook').value);
+    const intRate  = parseFloat(document.getElementById('intRate').value) / 100;
+    const banner   = document.getElementById('belowMinBanner');
+
+    const hintEl = document.getElementById('baseBookDisplay');
+    if (!isNaN(baseBook) && baseBook >= 0) {
+      hintEl.textContent = '= ' + fmtINR(baseBook);
+      hintEl.className   = 'input-hint converted';
+    } else {
+      hintEl.textContent = '';
+    }
+
+    SLABS.forEach(s => document.getElementById(s.id).classList.remove('slab-active'));
+
+    if (isNaN(baseBook) || baseBook < 0 || isNaN(intRate)) {
+      banner.classList.remove('visible');
+      setBlank(); return;
+    }
+
+    const slab = getSlab(baseBook);
+
+    if (!slab) {
+      banner.classList.add('visible');
+      setBlank(); return;
+    }
+
+    banner.classList.remove('visible');
+    document.getElementById(slab.id).classList.add('slab-active');
+
+    const targetedBook = baseBook * slab.pct;
+    const netBook      = targetedBook * 0.85;
+    const netRate      = intRate - 0.10;
+    const netIncome    = netRate > 0 ? (netBook * netRate) / 6 : 0;
+    const payout       = netIncome * 0.20;
+    const tlPayout     = payout   * 0.20;
+
+    setText('r-targetPct',    fmtPct(slab.pct), 'v-cyan');
+    setText('r-targetedBook', fmtINR(targetedBook));
+    setText('r-netBook',      fmtINR(netBook));
+    setText('r-netIncome',    fmtINR(Math.round(netIncome)));
+    document.getElementById('r-targetedSub').textContent = 'Base Book × ' + fmtPct(slab.pct);
+
+    const rateEl = document.getElementById('r-netRate');
+    if (netRate <= 0) {
+      rateEl.textContent = (netRate * 100).toFixed(2) + '% ⚠';
+      rateEl.className   = 'calc-row-value v-warn';
+    } else {
+      rateEl.textContent = (netRate * 100).toFixed(2) + '%';
+      rateEl.className   = 'calc-row-value v-cyan';
+    }
+
+    document.getElementById('p-advisor').textContent = fmtINR(Math.round(payout));
+    document.getElementById('p-tl').textContent      = fmtINR(Math.round(tlPayout));
+  }
+
+  function setText(id, val, cls) {
+    const el = document.getElementById(id);
+    el.textContent = val;
+    el.className   = 'calc-row-value' + (cls ? ' ' + cls : '');
+  }
+
+  function setBlank() {
+    ['r-targetPct','r-targetedBook','r-netBook','r-netRate','r-netIncome'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = '—';
+      el.className   = 'calc-row-value';
+    });
+    document.getElementById('r-targetedSub').textContent = 'Base Book × Target %';
+    document.getElementById('p-advisor').textContent = '₹\u00a0—';
+    document.getElementById('p-tl').textContent      = '₹\u00a0—';
+  }
+
+  calculate();
+</script>
+</body>
+</html>
